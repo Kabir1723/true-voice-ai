@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>VoiceGuard — Deepfake Detection</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #060010;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            color: #c084fc;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background:
+                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(120,40,220,0.18) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 80% at 100% 100%, rgba(80,20,180,0.12) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* ── Shell ── */
+        .shell {
+            position: relative;
+            z-index: 10;
+            width: 460px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Header Bar ── */
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(140,70,255,0.22);
+            border-bottom: none;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .logo-row { display: flex; align-items: center; gap: 10px; }
+
+        .logo-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo-icon svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; }
+
+        .logo-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 17px; font-weight: 700;
+            color: #f0e8ff; letter-spacing: -0.3px;
+        }
+        .logo-name span { color: #a855f7; }
+
+        .badge-live {
+            display: flex; align-items: center; gap: 5px;
+            background: rgba(168,85,247,0.12);
+            border: 1px solid rgba(168,85,247,0.25);
+            border-radius: 20px; padding: 4px 10px;
+            font-size: 10.5px; font-weight: 600;
+            color: #c084fc; letter-spacing: 0.5px;
+        }
+        .badge-live .dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: #a855f7;
+            animation: liveDot 1.8s ease-in-out infinite;
+        }
+        @keyframes liveDot {
+            0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(168,85,247,0.6); }
+            60%      { opacity:0.6; box-shadow:0 0 0 4px rgba(168,85,247,0); }
+        }
+
+        .btn-dashboard {
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(140,70,255,0.35);
+            background: rgba(139,92,246,0.1);
+            color: #c084fc;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 11px; font-weight: 600;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex; align-items: center; gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-dashboard:hover {
+            background: rgba(139,92,246,0.22);
+            border-color: #a855f7;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .btn-dashboard svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+        /* ── Creator Banner ── */
+        .creator-banner {
+            background: linear-gradient(135deg, rgba(109,40,217,0.25) 0%, rgba(76,29,149,0.15) 100%);
+            border: 1px solid rgba(140,70,255,0.22);
+            border-bottom: none;
+            border-radius: 16px 16px 0 0;
+            padding: 11px 20px;
+            display: flex; align-items: center; gap: 12px;
+            position: relative; overflow: hidden;
+        }
+        .creator-banner::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(196,181,253,0.7), rgba(139,92,246,0.9), rgba(196,181,253,0.7), transparent);
+        }
+        .creator-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1.5px solid rgba(139,92,246,0.7);
+            box-shadow: 0 0 12px rgba(139,92,246,0.5);
+            background: linear-gradient(135deg,#4c1d95,#7c3aed);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 800; color: #fff;
+            overflow: hidden; flex-shrink: 0; position: relative;
+        }
+        .creator-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
+        .creator-text { flex: 1; }
+        .creator-by { font-size: 9px; font-weight: 600; letter-spacing: 2px; color: rgba(167,139,250,0.4); text-transform: uppercase; }
+        .creator-name-text {
+            font-size: 13px; font-weight: 700; letter-spacing: -0.2px;
+            background: linear-gradient(90deg,#c4b5fd,#a78bfa);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        /* ── Main Card ── */
+        .card {
+            background: rgba(10,5,25,0.94);
+            border: 1px solid rgba(140,70,255,0.22);
+            border-top: none;
+            padding: 28px 26px;
+            backdrop-filter: blur(24px);
+        }
+
+        /* ── Waveform Monitor ── */
+        .waveform-display {
+            background: rgba(140,70,255,0.06);
+            border: 1px solid rgba(140,70,255,0.14);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+        .waveform-display::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(168,85,247,0.6), rgba(232,210,255,0.8), rgba(168,85,247,0.6), transparent);
+        }
+        .wf-label {
+            font-size: 10px; font-weight: 600;
+            letter-spacing: 2px; color: rgba(168,85,247,0.45);
+            text-transform: uppercase; margin-bottom: 12px;
+        }
+        .wf-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 48px; }
+        .wf-bar {
+            width: 3px; border-radius: 2px;
+            background: linear-gradient(to top, #5b21b6, #a855f7, #d8b4fe);
+            animation: wfAnim 1.6s ease-in-out infinite;
+            transform-origin: center;
+        }
+        @keyframes wfAnim {
+            0%,100% { transform: scaleY(0.15); opacity: 0.3; }
+            50%      { transform: scaleY(1); opacity: 1; }
+        }
+        .wf-info {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-top: 10px;
+        }
+        .wf-stat { font-size: 10px; color: rgba(168,85,247,0.35); letter-spacing: 0.5px; }
+        .wf-stat strong { color: rgba(168,85,247,0.65); font-weight: 600; }
+
+        /* ── Upload Zone ── */
+        .upload-zone {
+            border: 1.5px dashed rgba(140,70,255,0.28);
+            border-radius: 12px;
+            padding: 26px 20px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.25s;
+            margin-bottom: 14px;
+            background: rgba(140,70,255,0.03);
+        }
+        .upload-zone:hover {
+            border-color: rgba(168,85,247,0.6);
+            background: rgba(140,70,255,0.07);
+            transform: translateY(-1px);
+        }
+        .upload-zone input[type="file"] {
+            position: absolute; inset: 0;
+            opacity: 0; cursor: pointer;
+            width: 100%; height: 100%;
+        }
+        .upload-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            background: rgba(168,85,247,0.12);
+            border: 1px solid rgba(168,85,247,0.2);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 12px;
+        }
+        .upload-icon svg { width: 22px; height: 22px; fill: none; stroke: #a855f7; stroke-width: 1.8; }
+        .upload-title { font-size: 14px; font-weight: 600; color: #e2d8f7; margin-bottom: 4px; }
+        .upload-title span { color: #a855f7; }
+        .upload-sub { font-size: 11.5px; color: rgba(168,85,247,0.4); letter-spacing: 0.3px; }
+        #file-name-display { margin-top: 8px; font-size: 11.5px; color: #a78bfa; font-weight: 500; min-height: 16px; }
+
+        /* ── Buttons ── */
+        .btn-row { display: flex; gap: 10px; margin-bottom: 0; }
+
+        .btn-analyze {
+            flex: 1; padding: 14px 20px;
+            border-radius: 10px; border: none;
+            background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 40%, #9333ea 100%);
+            color: #fff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px; font-weight: 700;
+            letter-spacing: 0.3px; cursor: pointer;
+            position: relative; overflow: hidden;
+            transition: all 0.25s;
+            box-shadow: 0 4px 24px rgba(109,40,217,0.4), 0 1px 0 rgba(255,255,255,0.1) inset;
+        }
+        .btn-analyze::after {
+            content: '';
+            position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+            transition: left 0.45s;
+        }
+        .btn-analyze:hover::after { left: 100%; }
+        .btn-analyze:hover {
+            box-shadow: 0 6px 32px rgba(109,40,217,0.6), 0 1px 0 rgba(255,255,255,0.1) inset;
+            transform: translateY(-1px);
+        }
+        .btn-analyze:active { transform: translateY(0) scale(0.99); }
+
+        /* ── Loader ── */
+        .loader-wrap { margin: 22px 0; display: none; text-align: center; }
+        .loader-wrap.active { display: block; }
+
+        .loader-track {
+            height: 2px;
+            background: rgba(168,85,247,0.1);
+            border-radius: 2px; overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .loader-track::after {
+            content: ''; display: block; height: 100%;
+            background: linear-gradient(90deg, transparent, #7c3aed, #d8b4fe, #7c3aed, transparent);
+            animation: trackAnim 1.4s ease-in-out infinite;
+        }
+        @keyframes trackAnim {
+            0%   { transform: translateX(-150%); }
+            100% { transform: translateX(350%); }
+        }
+
+        .spinner-wrap { position: relative; width: 64px; height: 64px; margin: 0 auto 14px; }
+        .sp1 {
+            position: absolute; inset: 0; border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: #a855f7; border-right-color: rgba(168,85,247,0.3);
+            animation: spinA 0.75s linear infinite;
+        }
+        .sp2 {
+            position: absolute; inset: 8px; border-radius: 50%;
+            border: 1.5px solid transparent;
+            border-bottom-color: rgba(168,85,247,0.5); border-left-color: rgba(168,85,247,0.2);
+            animation: spinA 1.2s linear infinite reverse;
+        }
+        .sp3 {
+            position: absolute; inset: 18px; border-radius: 50%;
+            background: rgba(168,85,247,0.08);
+            border: 1px solid rgba(168,85,247,0.2);
+        }
+        .sp-dot {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #a855f7;
+            animation: sdPulse 0.75s ease-in-out infinite;
+        }
+        @keyframes spinA  { to { transform: rotate(360deg); } }
+        @keyframes sdPulse {
+            0%,100% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+            50%     { opacity:0.4; transform:translate(-50%,-50%) scale(0.5); }
+        }
+
+        .loader-text {
+            font-size: 11px; font-weight: 600;
+            color: rgba(168,85,247,0.45);
+            letter-spacing: 2px; text-transform: uppercase;
+            animation: msgBlink 1s step-end infinite;
+        }
+        @keyframes msgBlink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        .loader-steps { display:flex; justify-content:center; gap:6px; margin-top:12px; }
+        .l-step {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: rgba(168,85,247,0.2);
+            transition: all 0.3s;
+        }
+        .l-step.active { background: #a855f7; box-shadow: 0 0 8px rgba(168,85,247,0.6); }
+
+        /* ── Result ── */
+        .result-area {
+            margin-top: 22px;
+            animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes slideUp {
+            from { opacity:0; transform:translateY(16px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        .result-label {
+            font-size: 10px; font-weight: 600;
+            letter-spacing: 2px; color: rgba(168,85,247,0.35);
+            text-transform: uppercase; margin-bottom: 10px;
+        }
+
+        .result-verdict {
+            border-radius: 12px; padding: 18px;
+            margin-bottom: 12px;
+            display: flex; align-items: center; gap: 14px;
+            position: relative; overflow: hidden;
+        }
+        .result-verdict.fake {
+            background: rgba(239,68,68,0.07);
+            border: 1px solid rgba(239,68,68,0.22);
+        }
+        .result-verdict.real {
+            background: rgba(34,197,94,0.07);
+            border: 1px solid rgba(34,197,94,0.22);
+        }
+
+        .verdict-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .fake .verdict-icon { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.2); }
+        .real .verdict-icon { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.2); }
+        .verdict-icon svg { width: 24px; height: 24px; fill: none; stroke-width: 2; }
+        .fake .verdict-icon svg { stroke: #f87171; }
+        .real .verdict-icon svg { stroke: #4ade80; }
+
+        .verdict-text { flex: 1; }
+        .verdict-badge {
+            font-size: 10px; font-weight: 600;
+            letter-spacing: 2px; text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        .fake .verdict-badge { color: rgba(239,68,68,0.5); }
+        .real .verdict-badge { color: rgba(34,197,94,0.5); }
+
+        .verdict-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px; font-weight: 700; line-height: 1;
+        }
+        .fake .verdict-title { color: #fca5a5; }
+        .real .verdict-title { color: #86efac; }
+
+        .verdict-sub { font-size: 11px; margin-top: 3px; }
+        .fake .verdict-sub { color: rgba(252,165,165,0.5); }
+        .real .verdict-sub { color: rgba(134,239,172,0.5); }
+
+        /* ── Confidence ── */
+        .conf-card {
+            background: rgba(140,70,255,0.05);
+            border: 1px solid rgba(140,70,255,0.14);
+            border-radius: 12px; padding: 16px;
+        }
+        .conf-head {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 10px;
+        }
+        .conf-label-text {
+            font-size: 10px; font-weight: 600;
+            letter-spacing: 2px; color: rgba(168,85,247,0.4);
+            text-transform: uppercase;
+        }
+        .conf-pct {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px; font-weight: 700; color: #c084fc;
+        }
+        .conf-track {
+            height: 5px; background: rgba(168,85,247,0.1);
+            border-radius: 4px; overflow: hidden; margin-bottom: 10px;
+        }
+        .conf-fill {
+            height: 100%; border-radius: 4px;
+            background: linear-gradient(90deg, #5b21b6, #8b5cf6, #d8b4fe);
+            animation: fillGrow 1.2s cubic-bezier(0.16,1,0.3,1) both 0.3s;
+        }
+        @keyframes fillGrow { from { width: 0 !important; } }
+
+        /* ── Footer Bar ── */
+        .footer-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 24px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(140,70,255,0.15);
+            border-top: none;
+            border-radius: 0 0 16px 16px;
+        }
+        .f-left { display:flex; align-items:center; gap:8px; font-size:10px; color:rgba(168,85,247,0.3); letter-spacing:0.5px; }
+        .f-dot  { width:5px; height:5px; border-radius:50%; background:#7c3aed; animation:fDot 2s ease-in-out infinite; }
+        @keyframes fDot { 0%,100%{opacity:0.5} 50%{opacity:1} }
+        .f-right { font-size:10px; color:rgba(168,85,247,0.25); letter-spacing:0.5px; }
+    </style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="overlay"></div>
+
+<div class="shell">
+
+    <!-- Creator Banner -->
+    <div class="creator-banner">
+        <div class="creator-avatar" id="creatorAvatar">
+            <!-- ADD YOUR PHOTO: replace the K below with: <img src="/static/kabir.jpg" alt="Kabir"> -->
+            <img src="/static/mypic.jpg" alt="Kabir">
+        </div>
+        <div class="creator-text">
+            <div class="creator-by">Project Created By</div>
+            <div class="creator-name-text">Kabir</div>
+        </div>
+        <a href="/dashboard" class="btn-dashboard">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Dashboard
+        </a>
+    </div>
+
+    <!-- Header -->
+    <div class="header-bar" style="border-radius:0">
+        <div class="logo-row">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" y1="19" x2="12" y2="23"/>
+                    <line x1="8" y1="23" x2="16" y2="23"/>
+                </svg>
+            </div>
+            <div class="logo-name">Voice<span>Guard</span></div>
+        </div>
+        <div class="badge-live"><div class="dot"></div>LIVE SYSTEM</div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="card">
+
+        <!-- Waveform Monitor -->
+        <div class="waveform-display">
+            <div class="wf-label">Neural Waveform Monitor</div>
+            <div class="wf-bars" id="wfBars"></div>
+            <div class="wf-info">
+                <span class="wf-stat">Model: <strong>VG-Neural v3.2</strong></span>
+                <span class="wf-stat">Engine: <strong>Spectral + LSTM</strong></span>
+                <span class="wf-stat">Acc: <strong>98.4%</strong></span>
+            </div>
+        </div>
+
+        <!-- Upload Form -->
+        <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+            <input type="file" name="file" id="fileInput" accept="audio/*" required onchange="updateFileName(this)" style="display:none">
+            <div class="upload-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+            </div>
+            <div class="upload-title">Drop audio file or <span>browse</span></div>
+            <div class="upload-sub">MP3 · WAV · FLAC · M4A · OGG supported</div>
+            <div id="file-name-display">No file selected</div>
+        </div>
+
+        <div class="btn-row">
+            <button type="button" class="btn-analyze" onclick="handleAnalyze()">⚡ Analyze Voice Sample</button>
+        </div>
+
+        <!-- Loader -->
+        <div class="loader-wrap" id="loader">
+            <div class="loader-track"></div>
+            <div class="spinner-wrap">
+                <div class="sp1"></div>
+                <div class="sp2"></div>
+                <div class="sp3"></div>
+                <div class="sp-dot"></div>
+            </div>
+            <div class="loader-text" id="loaderMsg">Scanning voice patterns...</div>
+            <div class="loader-steps">
+                <div class="l-step active" id="ls0"></div>
+                <div class="l-step" id="ls1"></div>
+                <div class="l-step" id="ls2"></div>
+                <div class="l-step" id="ls3"></div>
+            </div>
+        </div>
+
+        <!-- Result — populated dynamically by JS -->
+        <div class="result-area" id="resultArea" style="display:none; margin-top:22px; animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1) both;"></div>
+
+    </div><!-- /card -->
+
+    <!-- Footer -->
+    <div class="footer-bar">
+        <div class="f-left"><div class="f-dot"></div>System online · Neural engine ready</div>
+        <div class="f-right">VoiceGuard © 2025</div>
+    </div>
+
+</div><!-- /shell -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ── 3D Background ────────────────────────────────────────────────
+const canvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x060010, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x08001a, 0.028);
+
+const cam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
+cam.position.set(0, 2, 26);
+
+// Grid floor
+const G = 50, S = 3, gv = [];
+for (let i = -G; i <= G; i += S) {
+    gv.push(-G, -6, i, G, -6, i);
+    gv.push(i, -6, -G, i, -6, G);
+}
+const gg = new THREE.BufferGeometry();
+gg.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3));
+scene.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x3b1a6b, transparent: true, opacity: 0.35 })));
+
+// Torus knot
+const tk = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(4.5, 0.18, 200, 14, 2, 3),
+    new THREE.MeshBasicMaterial({ color: 0x8b5cf6, wireframe: true, transparent: true, opacity: 0.18 })
+);
+tk.position.z = -4;
+scene.add(tk);
+
+// Icosahedron
+const ico = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(9, 1),
+    new THREE.MeshBasicMaterial({ color: 0x5b21b6, wireframe: true, transparent: true, opacity: 0.07 })
+);
+scene.add(ico);
+
+// Rings
+const ring1 = new THREE.Mesh(
+    new THREE.TorusGeometry(6, 0.025, 8, 120),
+    new THREE.MeshBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.1 })
+);
+ring1.rotation.x = Math.PI / 2.4;
+scene.add(ring1);
+
+const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(9, 0.025, 8, 120),
+    new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.07 })
+);
+ring2.rotation.x = Math.PI / 3;
+scene.add(ring2);
+
+// Floating orbs
+const orbs = [];
+for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06 + Math.random() * 0.12, 8, 8),
+        new THREE.MeshBasicMaterial({ color: Math.random() > 0.5 ? 0xb197fc : 0x7c3aed, transparent: true, opacity: 0.7 + Math.random() * 0.3 })
+    );
+    m.position.set((Math.random() - .5) * 36, (Math.random() - .5) * 20, (Math.random() - .5) * 16);
+    m.userData = { vx: (Math.random() - .5) * 0.01, vy: (Math.random() - .5) * 0.008, vz: (Math.random() - .5) * 0.006 };
+    scene.add(m);
+    orbs.push(m);
+}
+
+// Particles
+const pN = 900, pP = new Float32Array(pN * 3), pV = new Float32Array(pN);
+for (let i = 0; i < pN; i++) {
+    pP[i*3]   = (Math.random() - .5) * 80;
+    pP[i*3+1] = (Math.random() - .5) * 50;
+    pP[i*3+2] = (Math.random() - .5) * 40;
+    pV[i]     = 0.012 + Math.random() * 0.025;
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pP, 3));
+scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xa78bfa, size: 0.06, transparent: true, opacity: 0.45 })));
+
+// Streaks
+const streaks = [];
+for (let i = 0; i < 6; i++) {
+    const pts = [
+        new THREE.Vector3((Math.random()-.5)*30, (Math.random()-.5)*12, (Math.random()-.5)*12),
+        new THREE.Vector3((Math.random()-.5)*30, (Math.random()-.5)*12 + 3 + Math.random()*5, (Math.random()-.5)*12)
+    ];
+    const sg = new THREE.BufferGeometry().setFromPoints(pts);
+    const sm = new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0xc4b5fd, transparent: true, opacity: 0.15 + Math.random() * 0.2 }));
+    sm.userData = { speed: 0.04 + Math.random() * 0.08 };
+    scene.add(sm);
+    streaks.push(sm);
+}
+
+let mx = 0, my = 0;
+document.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth - .5) * 2;
+    my = (e.clientY / window.innerHeight - .5) * 2;
+});
+
+function animate() {
+    requestAnimationFrame(animate);
+    cam.position.x += (mx * 3 - cam.position.x) * 0.025;
+    cam.position.y += (-my * 1.5 + 2 - cam.position.y) * 0.025;
+    cam.lookAt(0, 0, 0);
+
+    tk.rotation.x  += 0.003; tk.rotation.y  += 0.005;
+    ico.rotation.x += 0.0008; ico.rotation.y += 0.0012;
+    ring1.rotation.z += 0.003;
+    ring2.rotation.z -= 0.002;
+
+    orbs.forEach(o => {
+        o.position.x += o.userData.vx;
+        o.position.y += o.userData.vy;
+        o.position.z += o.userData.vz;
+        if (Math.abs(o.position.x) > 18) o.userData.vx *= -1;
+        if (Math.abs(o.position.y) > 10) o.userData.vy *= -1;
+        if (Math.abs(o.position.z) > 8)  o.userData.vz *= -1;
+    });
+
+    const pp = pGeo.attributes.position.array;
+    for (let i = 0; i < pN; i++) { pp[i*3+1] += pV[i]; if (pp[i*3+1] > 25) pp[i*3+1] = -25; }
+    pGeo.attributes.position.needsUpdate = true;
+
+    streaks.forEach(s => {
+        const p = s.geometry.attributes.position.array;
+        p[1] += s.userData.speed; p[4] += s.userData.speed;
+        if (p[1] > 14) { p[1] -= 28; p[4] -= 28; }
+        s.geometry.attributes.position.needsUpdate = true;
+    });
+
+    renderer.render(scene, cam);
+}
+animate();
+
+window.addEventListener('resize', () => {
+    cam.aspect = window.innerWidth / window.innerHeight;
+    cam.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ── Waveform bars ────────────────────────────────────────────────
+const wfEl = document.getElementById('wfBars');
+[6,12,20,32,44,36,50,42,50,38,44,32,22,14,8,14,22,32,44,50,40,50,36,28,18,12,6].forEach((h, i) => {
+    const b = document.createElement('div');
+    b.className = 'wf-bar';
+    b.style.height = h + 'px';
+    b.style.animationDelay = (i * 0.075) + 's';
+    b.style.animationDuration = (1.2 + Math.random() * 0.8) + 's';
+    wfEl.appendChild(b);
+});
+
+// ── Form logic ───────────────────────────────────────────────────
+const HISTORY_KEY = 'vg_history';
+
+function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch(e) { return []; }
+}
+function saveHistory(h) { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); }
+
+function addScan(filename, verdict, conf) {
+    const h = loadHistory();
+    h.unshift({ filename, verdict, conf, time: new Date().toISOString() });
+    if (h.length > 50) h.pop();
+    saveHistory(h);
+}
+
+function updateFileName(input) {
+    document.getElementById('file-name-display').textContent =
+        input.files[0] ? '📎 ' + input.files[0].name : 'No file selected';
+}
+
+const msgs = [
+    'Scanning voice patterns...',
+    'Analyzing spectral data...',
+    'Running neural inference...',
+    'Cross-referencing patterns...'
+];
+let lStep = 0, lInt;
+
+function setStep(n) {
+    for (let i = 0; i < 4; i++)
+        document.getElementById('ls' + i).classList.toggle('active', i <= n);
+}
+
+function triggerLoader() {
+    const loader = document.getElementById('loader');
+    loader.classList.add('active');
+    lStep = 0; setStep(0);
+    lInt = setInterval(() => {
+        lStep = (lStep + 1) % 4;
+        document.getElementById('loaderMsg').textContent = msgs[lStep];
+        setStep(lStep);
+    }, 1300);
+}
+
+function stopLoader() {
+    clearInterval(lInt);
+    document.getElementById('loader').classList.remove('active');
+}
+
+async function handleAnalyze() {
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput.files[0]) {
+        alert('Please select an audio file first.');
+        return;
+    }
+    triggerLoader();
+
+    try {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        const res = await fetch('/predict_api', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        stopLoader();
+
+        const prediction = data.prediction;
+        const percent = Math.round(prediction * 100);
+        const verdict = prediction > 0.5 ? 'FAKE' : 'REAL';
+        const filename = fileInput.files[0].name;
+
+        // Save to localStorage so dashboard picks it up
+        addScan(filename, verdict, percent);
+
+        // Show inline result
+        showResult(verdict, percent);
+
+    } catch (err) {
+        stopLoader();
+        console.error('Analysis failed:', err);
+        alert('Analysis failed. Please check the server connection.');
+    }
+}
+
+function showResult(verdict, confidence) {
+    const isFake = verdict.toUpperCase().includes('FAKE');
+    const cls = isFake ? 'fake' : 'real';
+    const iconSvg = isFake
+        ? `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+        : `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>`;
+    const label = isFake ? 'AI-generated voice detected' : 'Authentic human voice confirmed';
+
+    const resultArea = document.getElementById('resultArea');
+    resultArea.innerHTML = `
+        <div class="result-label">// Analysis Result //</div>
+        <div class="result-verdict ${cls}">
+            <div class="verdict-icon">${iconSvg}</div>
+            <div class="verdict-text">
+                <div class="verdict-badge">Analysis Complete</div>
+                <div class="verdict-title">${verdict}</div>
+                <div class="verdict-sub">${label}</div>
+            </div>
+        </div>
+        <div class="conf-card">
+            <div class="conf-head">
+                <span class="conf-label-text">Confidence Score</span>
+                <span class="conf-pct">${confidence}%</span>
+            </div>
+            <div class="conf-track">
+                <div class="conf-fill" style="width: ${confidence}%;"></div>
+            </div>
+        </div>
+    `;
+    resultArea.style.display = 'block';
+}
+</script>
+</body>
+</html>

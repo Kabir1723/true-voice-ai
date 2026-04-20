@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceGuard — Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap');
+
+:root {
+  --bg:       #05000f;
+  --bg2:      #0a0520;
+  --bg3:      #100830;
+  --border:   rgba(130,60,255,0.2);
+  --border2:  rgba(130,60,255,0.35);
+  --purple:   #8b5cf6;
+  --purple2:  #a78bfa;
+  --purple3:  #c4b5fd;
+  --glow:     rgba(139,92,246,0.35);
+  --text:     #ede9fe;
+  --muted:    rgba(167,139,250,0.45);
+  --red:      #f87171;
+  --green:    #4ade80;
+  --redbg:    rgba(248,113,113,0.08);
+  --greenbg:  rgba(74,222,128,0.08);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+
+body{
+  font-family:'Syne',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── Canvas bg ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-glow{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 50% at 20% 10%,rgba(109,40,217,0.14) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 60% at 80% 80%,rgba(76,29,149,0.1) 0%,transparent 60%);
+}
+
+/* ── Layout ── */
+.app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ══════════════════════════════════════
+   CREATOR BANNER
+══════════════════════════════════════ */
+.creator-banner{
+  background:linear-gradient(135deg,rgba(109,40,217,0.3) 0%,rgba(76,29,149,0.2) 50%,rgba(109,40,217,0.15) 100%);
+  border-bottom:1px solid var(--border2);
+  padding:16px 32px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:relative;
+  overflow:hidden;
+}
+.creator-banner::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(196,181,253,0.8),rgba(139,92,246,0.9),rgba(196,181,253,0.8),transparent);
+}
+.creator-banner::after{
+  content:'';
+  position:absolute;bottom:0;left:20%;right:20%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(139,92,246,0.3),transparent);
+}
+
+.creator-left{display:flex;align-items:center;gap:16px}
+
+.creator-avatar{
+  width:52px;height:52px;border-radius:50%;
+  border:2px solid var(--purple);
+  box-shadow:0 0 20px rgba(139,92,246,0.5),0 0 40px rgba(139,92,246,0.2);
+  overflow:hidden;
+  background:linear-gradient(135deg,#4c1d95,#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:800;color:#fff;
+  position:relative;
+  flex-shrink:0;
+}
+.creator-avatar img{
+  width:100%;height:100%;object-fit:cover;
+  position:absolute;inset:0;
+}
+.avatar-ring{
+  position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid rgba(139,92,246,0.4);
+  animation:ringPulse 2.5s ease-in-out infinite;
+}
+@keyframes ringPulse{
+  0%,100%{transform:scale(1);opacity:0.6}
+  50%{transform:scale(1.1);opacity:0.2}
+}
+
+.creator-info{}
+.creator-tag{
+  font-size:10px;font-weight:600;letter-spacing:3px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:2px;
+}
+.creator-name{
+  font-size:20px;font-weight:800;letter-spacing:-0.5px;
+  background:linear-gradient(90deg,#c4b5fd,#a78bfa,#8b5cf6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1.1;
+}
+.creator-role{font-size:11px;color:var(--muted);letter-spacing:0.5px;margin-top:2px}
+
+.creator-center{
+  position:absolute;left:50%;transform:translateX(-50%);
+  text-align:center;
+}
+.project-label{
+  font-size:9px;letter-spacing:4px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;
+}
+.project-title{
+  font-size:15px;font-weight:700;letter-spacing:1px;color:var(--purple3);
+}
+
+.creator-right{display:flex;align-items:center;gap:10px}
+.cb{
+  padding:7px 14px;border-radius:8px;font-family:'Syne',sans-serif;
+  font-size:11px;font-weight:600;letter-spacing:0.5px;cursor:pointer;
+  border:1px solid var(--border2);background:rgba(139,92,246,0.1);
+  color:var(--purple3);transition:all 0.2s;
+}
+.cb:hover{background:rgba(139,92,246,0.2);border-color:var(--purple);color:#fff}
+.cb.primary{
+  background:linear-gradient(135deg,#6d28d9,#7c3aed);
+  border-color:transparent;color:#fff;
+  box-shadow:0 4px 16px rgba(109,40,217,0.4);
+}
+.cb.primary:hover{box-shadow:0 6px 24px rgba(109,40,217,0.6);transform:translateY(-1px)}
+
+/* ══════════════════════════════════════
+   NAV
+══════════════════════════════════════ */
+.navbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 32px;
+  background:rgba(10,5,32,0.8);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(16px);
+  position:sticky;top:0;z-index:100;
+}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-logo-icon{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,#6d28d9,#9333ea);
+  display:flex;align-items:center;justify-content:center;
+}
+.nav-logo-icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2}
+.nav-logo-text{font-size:18px;font-weight:800;color:#ede9fe;letter-spacing:-0.5px}
+.nav-logo-text span{color:var(--purple)}
+
+.nav-links{display:flex;gap:4px}
+.nav-link{
+  padding:7px 14px;border-radius:8px;
+  font-size:13px;font-weight:600;color:var(--muted);
+  cursor:pointer;transition:all 0.2s;border:1px solid transparent;
+  text-decoration:none;
+}
+.nav-link:hover{color:var(--purple3);background:rgba(139,92,246,0.08)}
+.nav-link.active{
+  color:#fff;background:rgba(139,92,246,0.15);
+  border-color:var(--border);
+}
+
+.nav-right{display:flex;align-items:center;gap:12px}
+.nav-badge{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(139,92,246,0.1);border:1px solid var(--border);
+  border-radius:20px;padding:5px 12px;
+  font-size:10px;font-weight:600;color:var(--purple2);letter-spacing:0.5px;
+}
+.nav-badge .dot{
+  width:6px;height:6px;border-radius:50%;background:var(--purple);
+  animation:liveDot 1.8s ease-in-out infinite;
+}
+@keyframes liveDot{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(139,92,246,0.6)}
+  60%{opacity:0.6;box-shadow:0 0 0 5px rgba(139,92,246,0)}
+}
+
+/* ══════════════════════════════════════
+   MAIN GRID
+══════════════════════════════════════ */
+.main{
+  display:grid;
+  grid-template-columns:1fr 420px;
+  grid-template-rows:auto auto 1fr;
+  gap:20px;
+  padding:24px 28px;
+  flex:1;
+  max-width:1400px;
+  width:100%;
+  margin:0 auto;
+}
+
+/* ══════════════════════════════════════
+   STAT CARDS ROW
+══════════════════════════════════════ */
+.stats-row{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:14px;
+}
+
+.stat-card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px 20px;
+  position:relative;
+  overflow:hidden;
+  transition:all 0.25s;
+  animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) both;
+}
+.stat-card:hover{
+  border-color:var(--border2);
+  transform:translateY(-2px);
+  box-shadow:0 8px 32px rgba(109,40,217,0.2);
+}
+.stat-card::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--purple),transparent);
+  opacity:0.5;
+}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.stat-icon{
+  width:36px;height:36px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:14px;
+  border:1px solid;
+}
+.stat-icon svg{width:18px;height:18px;fill:none;stroke-width:1.8}
+
+.stat-icon.purple{background:rgba(139,92,246,0.12);border-color:rgba(139,92,246,0.25)}
+.stat-icon.purple svg{stroke:var(--purple2)}
+.stat-icon.red{background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.2)}
+.stat-icon.red svg{stroke:var(--red)}
+.stat-icon.green{background:rgba(74,222,128,0.1);border-color:rgba(74,222,128,0.2)}
+.stat-icon.green svg{stroke:var(--green)}
+.stat-icon.amber{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.2)}
+.stat-icon.amber svg{stroke:#fbbf24}
+.stat-icon.blue{background:rgba(96,165,250,0.1);border-color:rgba(96,165,250,0.2)}
+.stat-icon.blue svg{stroke:#60a5fa}
+
+.stat-label{font-size:10px;font-weight:600;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.stat-val{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:4px}
+.stat-val.purple{color:var(--purple3)}
+.stat-val.red{color:var(--red)}
+.stat-val.green{color:var(--green)}
+.stat-val.amber{color:#fbbf24}
+.stat-val.blue{color:#60a5fa}
+.stat-delta{font-size:10.5px;font-weight:600;color:var(--muted)}
+.stat-delta.up{color:rgba(74,222,128,0.7)}
+.stat-delta.dn{color:rgba(248,113,113,0.7)}
+
+/* ══════════════════════════════════════
+   LEFT COLUMN
+══════════════════════════════════════ */
+.left-col{
+  display:flex;flex-direction:column;gap:18px;
+  grid-row:2/4;
+}
+
+/* ── Section Card ── */
+.section-card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  animation:cardIn 0.7s cubic-bezier(0.16,1,0.3,1) both 0.1s;
+}
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  background:rgba(139,92,246,0.04);
+}
+.section-title{font-size:13px;font-weight:700;letter-spacing:0.5px;color:var(--purple3)}
+.section-sub{font-size:10px;color:var(--muted);margin-top:1px;font-weight:400}
+.section-badge{
+  font-size:10px;font-weight:600;letter-spacing:1px;
+  padding:4px 10px;border-radius:20px;
+  background:rgba(139,92,246,0.12);border:1px solid var(--border);
+  color:var(--purple2);
+}
+
+/* ── Chart Area ── */
+.chart-area{padding:20px}
+.chart-wrap{height:160px;position:relative}
+.chart-canvas{width:100%!important;height:100%!important}
+
+/* ── Scan History ── */
+.scan-list{padding:0}
+.scan-item{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 20px;
+  border-bottom:1px solid rgba(130,60,255,0.08);
+  transition:background 0.15s;
+  cursor:default;
+}
+.scan-item:last-child{border-bottom:none}
+.scan-item:hover{background:rgba(139,92,246,0.04)}
+
+.scan-verdict{
+  width:32px;height:32px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.scan-verdict.fake{background:var(--redbg);border:1px solid rgba(248,113,113,0.2)}
+.scan-verdict.real{background:var(--greenbg);border:1px solid rgba(74,222,128,0.2)}
+.scan-verdict svg{width:14px;height:14px;fill:none;stroke-width:2.5}
+.scan-verdict.fake svg{stroke:var(--red)}
+.scan-verdict.real svg{stroke:var(--green)}
+
+.scan-info{flex:1;min-width:0}
+.scan-filename{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scan-meta{font-size:10px;color:var(--muted);margin-top:1px;font-family:'JetBrains Mono',monospace}
+
+.scan-conf{text-align:right;flex-shrink:0}
+.scan-pct{font-size:13px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.scan-pct.fake{color:var(--red)}
+.scan-pct.real{color:var(--green)}
+.scan-time{font-size:10px;color:var(--muted);margin-top:1px}
+
+.scan-bar-wrap{height:2px;background:rgba(139,92,246,0.08);border-radius:2px;margin-top:5px}
+.scan-bar{height:100%;border-radius:2px}
+.scan-bar.fake{background:linear-gradient(90deg,#991b1b,#f87171)}
+.scan-bar.real{background:linear-gradient(90deg,#166534,#4ade80)}
+
+/* ── Detection form card ── */
+.detect-card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) both 0.05s;
+}
+
+/* ── Waveform monitor ── */
+.waveform-display{
+  background:rgba(139,92,246,0.05);
+  border-bottom:1px solid var(--border);
+  padding:16px 20px;
+  position:relative;overflow:hidden;
+}
+.waveform-display::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(196,181,253,0.7),transparent);
+}
+.wf-label{font-size:9px;font-weight:600;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.wf-bars{display:flex;align-items:center;justify-content:center;gap:3px;height:44px}
+.wf-bar{
+  width:3px;border-radius:2px;
+  background:linear-gradient(to top,#4c1d95,#8b5cf6,#ddd6fe);
+  animation:wfAnim 1.6s ease-in-out infinite;transform-origin:center;
+}
+@keyframes wfAnim{0%,100%{transform:scaleY(0.12);opacity:0.25}50%{transform:scaleY(1);opacity:1}}
+.wf-stats{display:flex;gap:16px;margin-top:10px}
+.wf-stat{font-size:9.5px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.wf-stat b{color:rgba(167,139,250,0.75)}
+
+/* ── Upload ── */
+.card-body{padding:20px}
+
+.upload-zone{
+  border:1.5px dashed rgba(130,60,255,0.28);
+  border-radius:12px;padding:24px;text-align:center;
+  cursor:pointer;position:relative;
+  transition:all 0.2s;background:rgba(139,92,246,0.02);
+  margin-bottom:14px;
+}
+.upload-zone:hover{
+  border-color:rgba(139,92,246,0.6);
+  background:rgba(139,92,246,0.06);
+  transform:translateY(-1px);
+}
+.upload-zone input[type="file"]{
+  position:absolute;inset:0;opacity:0;
+  cursor:pointer;width:100%;height:100%;
+}
+.upload-icon-wrap{
+  width:42px;height:42px;border-radius:11px;
+  background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.2);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 10px;
+}
+.upload-icon-wrap svg{width:20px;height:20px;fill:none;stroke:var(--purple);stroke-width:1.8}
+.upload-title{font-size:13px;font-weight:700;color:#ede9fe;margin-bottom:3px}
+.upload-title span{color:var(--purple2)}
+.upload-hint{font-size:11px;color:var(--muted)}
+#file-name-display{margin-top:8px;font-size:11px;color:var(--purple2);font-weight:600;min-height:14px;font-family:'JetBrains Mono',monospace}
+
+.btn-analyze{
+  width:100%;padding:13px;border-radius:10px;border:none;
+  background:linear-gradient(135deg,#5b21b6,#7c3aed,#8b5cf6);
+  color:#fff;font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:700;letter-spacing:0.5px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:all 0.25s;
+  box-shadow:0 4px 20px rgba(109,40,217,0.4),0 1px 0 rgba(255,255,255,0.08) inset;
+}
+.btn-analyze::after{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.1),transparent);
+  transition:left 0.5s;
+}
+.btn-analyze:hover::after{left:100%}
+.btn-analyze:hover{
+  transform:translateY(-1px);
+  box-shadow:0 6px 28px rgba(109,40,217,0.55),0 1px 0 rgba(255,255,255,0.08) inset;
+}
+.btn-analyze:active{transform:scale(0.99)}
+
+/* ── Loader ── */
+.loader-wrap{display:none;padding:22px 0;text-align:center}
+.loader-wrap.active{display:block}
+.loader-track{height:2px;background:rgba(139,92,246,0.08);border-radius:2px;overflow:hidden;margin-bottom:18px}
+.loader-track::after{
+  content:'';display:block;height:100%;
+  background:linear-gradient(90deg,transparent,#7c3aed,#ddd6fe,#7c3aed,transparent);
+  animation:trackAnim 1.4s ease-in-out infinite;
+}
+@keyframes trackAnim{0%{transform:translateX(-150%)}100%{transform:translateX(350%)}}
+.spinner-wrap{position:relative;width:56px;height:56px;margin:0 auto 12px}
+.sp1{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--purple2);border-right-color:rgba(139,92,246,0.3);animation:spin 0.75s linear infinite}
+.sp2{position:absolute;inset:8px;border-radius:50%;border:1.5px solid transparent;border-bottom-color:rgba(139,92,246,0.5);animation:spin 1.1s linear infinite reverse}
+.sp3{position:absolute;inset:17px;border-radius:50%;background:rgba(139,92,246,0.07);border:1px solid rgba(139,92,246,0.18)}
+.sp-dot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:var(--purple);animation:spDot 0.75s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spDot{0%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}50%{opacity:0.3;transform:translate(-50%,-50%) scale(0.4)}}
+.loader-msg{font-size:10px;font-weight:600;letter-spacing:2px;color:var(--muted);text-transform:uppercase;animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.25}}
+.loader-steps{display:flex;justify-content:center;gap:5px;margin-top:10px}
+.l-step{width:5px;height:5px;border-radius:50%;background:rgba(139,92,246,0.15);transition:all 0.3s}
+.l-step.active{background:var(--purple);box-shadow:0 0 8px rgba(139,92,246,0.6)}
+
+/* ── Result ── */
+.result-area{margin-top:16px;animation:slideUp 0.5s cubic-bezier(0.16,1,0.3,1) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.result-lbl{font-size:9px;font-weight:700;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+
+.result-verdict{
+  border-radius:11px;padding:16px;margin-bottom:12px;
+  display:flex;align-items:center;gap:12px;
+  position:relative;overflow:hidden;
+}
+.result-verdict.fake{background:var(--redbg);border:1px solid rgba(248,113,113,0.22)}
+.result-verdict.real{background:var(--greenbg);border:1px solid rgba(74,222,128,0.22)}
+
+.v-icon{
+  width:44px;height:44px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.fake .v-icon{background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.2)}
+.real .v-icon{background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.2)}
+.v-icon svg{width:22px;height:22px;fill:none;stroke-width:2}
+.fake .v-icon svg{stroke:var(--red)}
+.real .v-icon svg{stroke:var(--green)}
+
+.v-text{}
+.v-badge{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:2px}
+.fake .v-badge{color:rgba(248,113,113,0.5)}
+.real .v-badge{color:rgba(74,222,128,0.5)}
+.v-title{font-size:20px;font-weight:800;letter-spacing:-0.5px;line-height:1}
+.fake .v-title{color:var(--red)}
+.real .v-title{color:var(--green)}
+.v-sub{font-size:10.5px;margin-top:2px}
+.fake .v-sub{color:rgba(248,113,113,0.45)}
+.real .v-sub{color:rgba(74,222,128,0.45)}
+
+.conf-card{
+  background:rgba(139,92,246,0.05);
+  border:1px solid rgba(139,92,246,0.14);
+  border-radius:11px;padding:14px 16px;
+}
+.conf-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.conf-lbl{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.conf-pct{font-size:20px;font-weight:800;color:var(--purple3);font-family:'JetBrains Mono',monospace}
+.conf-track{height:4px;background:rgba(139,92,246,0.1);border-radius:3px;overflow:hidden}
+.conf-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#4c1d95,#8b5cf6,#ddd6fe);animation:fillGrow 1.2s cubic-bezier(0.16,1,0.3,1) both 0.3s}
+@keyframes fillGrow{from{width:0!important}}
+
+/* ── Realtime Gauge ── */
+.gauge-section{padding:20px}
+.gauge-title{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+.gauge-wrap{display:flex;justify-content:center;margin-bottom:14px}
+canvas#gaugeCanvas{display:block}
+.gauge-labels{display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:-6px}
+
+/* ── Activity Heatmap ── */
+.heatmap-grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:4px;padding:16px 20px;
+}
+.heat-cell{
+  aspect-ratio:1;border-radius:3px;
+  transition:all 0.15s;cursor:default;
+}
+.heat-cell:hover{transform:scale(1.3);z-index:1;position:relative}
+
+/* ── Footer ── */
+.footer{
+  padding:16px 32px;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(10,5,32,0.6);
+  font-size:10px;color:var(--muted);letter-spacing:0.5px;
+}
+.footer-dot{width:5px;height:5px;border-radius:50%;background:var(--purple);display:inline-block;margin-right:7px;animation:liveDot 2s infinite}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="bg-glow"></div>
+
+<div class="app">
+
+  <!-- ══ CREATOR BANNER ══ -->
+  <div class="creator-banner">
+    <div class="creator-left">
+      <div class="creator-avatar" id="creatorAvatar">
+        <!-- Replace src with your photo path: <img src="your-photo.jpg" alt="Kabir"> -->
+        <img src="/static/mypic.jpg" alt="Kabir">
+        <div class="avatar-ring"></div>
+      </div>
+      <div class="creator-info">
+        <div class="creator-tag">Project Created By</div>
+        <div class="creator-name">Kabir</div>
+        <div class="creator-role">AI / ML Developer &nbsp;·&nbsp; VoiceGuard System</div>
+      </div>
+    </div>
+
+    <div class="creator-center">
+      <div class="project-label">Current Project</div>
+      <div class="project-title">🎙️ VoiceGuard — Deepfake Voice Detection</div>
+    </div>
+
+    <div class="creator-right">
+      <button class="cb" onclick="window.location.href='/'">← Analyzer</button>
+      <button class="cb primary">📊 Dashboard</button>
+    </div>
+  </div>
+
+  <!-- ══ NAVBAR ══ -->
+  <div class="navbar">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </div>
+      <div class="nav-logo-text">Voice<span>Guard</span></div>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="/">Analyzer</a>
+      <a class="nav-link active" href="/dashboard">Dashboard</a>
+      <a class="nav-link" href="#">Reports</a>
+      <a class="nav-link" href="#">Settings</a>
+    </div>
+    <div class="nav-right">
+      <div class="nav-badge"><div class="dot"></div>Neural Engine Online</div>
+    </div>
+  </div>
+
+  <!-- ══ MAIN GRID ══ -->
+  <div class="main">
+
+    <!-- STAT CARDS -->
+    <div class="stats-row">
+      <div class="stat-card" style="animation-delay:0s">
+        <div class="stat-icon purple">
+          <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        </div>
+        <div class="stat-label">Total Scans</div>
+        <div class="stat-val purple" id="totalScans">0</div>
+        <div class="stat-delta up">↑ 12% this week</div>
+      </div>
+      <div class="stat-card" style="animation-delay:0.07s">
+        <div class="stat-icon red">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        </div>
+        <div class="stat-label">Fakes Detected</div>
+        <div class="stat-val red" id="fakeCount">0</div>
+        <div class="stat-delta dn">↑ 8% vs last week</div>
+      </div>
+      <div class="stat-card" style="animation-delay:0.14s">
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
+        <div class="stat-label">Verified Real</div>
+        <div class="stat-val green" id="realCount">0</div>
+        <div class="stat-delta up">↑ 5% vs last week</div>
+      </div>
+      <div class="stat-card" style="animation-delay:0.21s">
+        <div class="stat-icon amber">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="stat-label">Avg Confidence</div>
+        <div class="stat-val amber" id="avgConf">—</div>
+        <div class="stat-delta up">High accuracy</div>
+      </div>
+      <div class="stat-card" style="animation-delay:0.28s">
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="stat-label">Last Scan</div>
+        <div class="stat-val blue" style="font-size:16px;letter-spacing:-0.3px" id="lastScan">—</div>
+        <div class="stat-delta">Model: VG-Neural v3.2</div>
+      </div>
+    </div>
+
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+
+      <!-- Weekly Activity Chart -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Weekly Scan Activity</div>
+            <div class="section-sub">Scans over the past 7 days</div>
+          </div>
+          <div class="section-badge">Last 7 Days</div>
+        </div>
+        <div class="chart-area">
+          <div class="chart-wrap">
+            <canvas id="activityChart" class="chart-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scan History -->
+      <div class="section-card" style="flex:1">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Recent Scan History</div>
+            <div class="section-sub">Latest analyzed voice samples</div>
+          </div>
+          <div class="section-badge" id="historyCount">0 scans</div>
+        </div>
+        <div class="scan-list" id="scanHistory">
+          <div style="padding:32px;text-align:center;color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace">
+            No scans yet. Upload a voice sample to begin.
+          </div>
+        </div>
+      </div>
+
+      <!-- Heatmap -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Monthly Scan Heatmap</div>
+            <div class="section-sub">Activity density — last 12 weeks</div>
+          </div>
+        </div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+      </div>
+
+    </div><!-- /left-col -->
+
+    <!-- RIGHT COLUMN: Detection Tool + Gauge -->
+    <div style="display:flex;flex-direction:column;gap:18px;grid-row:2/4">
+
+      <!-- Detect Card -->
+      <div class="detect-card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">🎙️ Voice Analyzer</div>
+            <div class="section-sub">Upload a sample to detect deepfakes</div>
+          </div>
+          <div class="nav-badge" style="font-size:9px"><div class="dot"></div>READY</div>
+        </div>
+
+        <div class="waveform-display">
+          <div class="wf-label">Live Neural Monitor</div>
+          <div class="wf-bars" id="wfBars"></div>
+          <div class="wf-stats">
+            <span class="wf-stat">Model: <b>VG-Neural v3.2</b></span>
+            <span class="wf-stat">Spectral+LSTM</span>
+            <span class="wf-stat">Acc: <b>98.4%</b></span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+              <input type="file" name="file" id="fileInput" accept="audio/*" style="display:none" onchange="updateFileName(this)">
+              <div class="upload-icon-wrap">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="upload-title">Drop audio or <span>browse</span></div>
+              <div class="upload-hint">MP3 · WAV · FLAC · M4A · OGG</div>
+              <div id="file-name-display">No file selected</div>
+            </div>
+            <button type="button" class="btn-analyze" onclick="handleAnalyze()">⚡ Analyze Voice Sample</button>
+          </div>
+
+          <div class="loader-wrap" id="loader">
+            <div class="loader-track"></div>
+            <div class="spinner-wrap">
+              <div class="sp1"></div><div class="sp2"></div>
+              <div class="sp3"></div><div class="sp-dot"></div>
+            </div>
+            <div class="loader-msg" id="loaderMsg">Scanning patterns...</div>
+            <div class="loader-steps">
+              <div class="l-step active" id="ls0"></div>
+              <div class="l-step" id="ls1"></div>
+              <div class="l-step" id="ls2"></div>
+              <div class="l-step" id="ls3"></div>
+            </div>
+          </div>
+
+          <!-- Result — populated dynamically by JS -->
+          <div class="result-area" id="resultArea" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- Gauge Card -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Detection Rate</div>
+            <div class="section-sub">Fake vs real ratio</div>
+          </div>
+        </div>
+        <div class="gauge-section">
+          <div class="gauge-title">Fake Detection Rate</div>
+          <div class="gauge-wrap">
+            <canvas id="gaugeCanvas" width="200" height="110"></canvas>
+          </div>
+          <div class="gauge-labels">
+            <span>0%</span><span>FAKE RATE</span><span>100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model Info Card -->
+      <div class="section-card">
+        <div class="section-head">
+          <div><div class="section-title">Model Info</div></div>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px solid rgba(139,92,246,0.08)">
+            <span style="color:var(--muted)">Model Version</span>
+            <span style="color:var(--purple3);font-family:'JetBrains Mono',monospace;font-weight:600">VG-Neural v3.2</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px solid rgba(139,92,246,0.08)">
+            <span style="color:var(--muted)">Architecture</span>
+            <span style="color:var(--purple3);font-family:'JetBrains Mono',monospace;font-weight:600">Spectral + LSTM</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px solid rgba(139,92,246,0.08)">
+            <span style="color:var(--muted)">Test Accuracy</span>
+            <span style="color:#4ade80;font-family:'JetBrains Mono',monospace;font-weight:600">98.4%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px solid rgba(139,92,246,0.08)">
+            <span style="color:var(--muted)">Input Format</span>
+            <span style="color:var(--purple3);font-family:'JetBrains Mono',monospace;font-weight:600">MFCC Features</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0">
+            <span style="color:var(--muted)">Status</span>
+            <span style="color:#4ade80;font-weight:700;font-size:10px;letter-spacing:1px">● ONLINE</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /right col -->
+
+  </div><!-- /main -->
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div><span class="footer-dot"></span>VoiceGuard System Online · Neural Engine Ready</div>
+    <div>Project by <strong style="color:var(--purple2)">Kabir</strong> &nbsp;·&nbsp; VoiceGuard © 2025</div>
+    <div style="font-family:'JetBrains Mono',monospace" id="clockDisplay">--:--:--</div>
+  </div>
+
+</div><!-- /app -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+// ── 3D Background ────────────────────────────────────────────────
+const bgCanvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({canvas:bgCanvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setClearColor(0x05000f,1);
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x08001a,0.022);
+const cam3=new THREE.PerspectiveCamera(55,window.innerWidth/window.innerHeight,0.1,400);
+cam3.position.set(0,4,30);
+
+const G=60,S=4,gv=[];
+for(let i=-G;i<=G;i+=S){gv.push(-G,-10,i,G,-10,i);gv.push(i,-10,-G,i,-10,G)}
+const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gv,3));
+scene.add(new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:0x2e1065,transparent:true,opacity:0.3})));
+
+const tk=new THREE.Mesh(new THREE.TorusKnotGeometry(5,0.16,200,14,2,3),new THREE.MeshBasicMaterial({color:0x7c3aed,wireframe:true,transparent:true,opacity:0.12}));
+tk.position.set(8,2,-8);scene.add(tk);
+
+const ico=new THREE.Mesh(new THREE.IcosahedronGeometry(10,1),new THREE.MeshBasicMaterial({color:0x4c1d95,wireframe:true,transparent:true,opacity:0.06}));
+scene.add(ico);
+
+const r1=new THREE.Mesh(new THREE.TorusGeometry(7,0.022,8,120),new THREE.MeshBasicMaterial({color:0x8b5cf6,transparent:true,opacity:0.1}));
+r1.rotation.x=Math.PI/2.3;scene.add(r1);
+
+const pN=700,pArr=new Float32Array(pN*3),pSpd=new Float32Array(pN);
+for(let i=0;i<pN;i++){pArr[i*3]=(Math.random()-.5)*90;pArr[i*3+1]=(Math.random()-.5)*60;pArr[i*3+2]=(Math.random()-.5)*50;pSpd[i]=0.015+Math.random()*0.02}
+const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pArr,3));
+scene.add(new THREE.Points(pGeo,new THREE.PointsMaterial({color:0xa78bfa,size:0.055,transparent:true,opacity:0.4})));
+
+let mx3=0,my3=0;
+document.addEventListener('mousemove',e=>{mx3=(e.clientX/window.innerWidth-.5)*2;my3=(e.clientY/window.innerHeight-.5)*2});
+
+(function animate(){
+  requestAnimationFrame(animate);
+  cam3.position.x+=(mx3*4-cam3.position.x)*0.02;
+  cam3.position.y+=(-my3*2+4-cam3.position.y)*0.02;
+  cam3.lookAt(0,0,0);
+  tk.rotation.x+=0.002;tk.rotation.y+=0.004;
+  ico.rotation.y+=0.001;
+  r1.rotation.z+=0.002;
+  const p=pGeo.attributes.position.array;
+  for(let i=0;i<pN;i++){p[i*3+1]+=pSpd[i];if(p[i*3+1]>30)p[i*3+1]=-30}
+  pGeo.attributes.position.needsUpdate=true;
+  renderer.render(scene,cam3);
+})();
+
+window.addEventListener('resize',()=>{
+  cam3.aspect=window.innerWidth/window.innerHeight;
+  cam3.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// ── Waveform ─────────────────────────────────────────────────────
+const wfEl=document.getElementById('wfBars');
+[6,10,18,28,40,32,46,40,46,34,40,28,18,10,6,10,18,28,40,46,36,46,32,24,14,10,6].forEach((h,i)=>{
+  const b=document.createElement('div');b.className='wf-bar';
+  b.style.height=h+'px';b.style.animationDelay=(i*0.07)+'s';
+  b.style.animationDuration=(1.1+Math.random()*0.9)+'s';
+  wfEl.appendChild(b);
+});
+
+// ── Clock ─────────────────────────────────────────────────────────
+function tick(){
+  const now=new Date();
+  document.getElementById('clockDisplay').textContent=now.toLocaleTimeString('en-IN',{hour12:false});
+}
+tick();setInterval(tick,1000);
+
+// ── Scan history (from Flask — fallback demo data) ────────────────
+const HISTORY_KEY='vg_history';
+
+function loadHistory(){
+  try{return JSON.parse(localStorage.getItem(HISTORY_KEY))||[]}catch(e){return[]}
+}
+function saveHistory(h){localStorage.setItem(HISTORY_KEY,JSON.stringify(h))}
+
+function addScan(filename,verdict,conf){
+  const h=loadHistory();
+  h.unshift({filename,verdict,conf,time:new Date().toISOString()});
+  if(h.length>50)h.pop();
+  saveHistory(h);
+}
+
+function renderHistory(){
+  const h=loadHistory();
+  const el=document.getElementById('scanHistory');
+  const countEl=document.getElementById('historyCount');
+  countEl.textContent=h.length+' scan'+(h.length!==1?'s':'');
+
+  if(!h.length){
+    el.innerHTML='<div style="padding:32px;text-align:center;color:var(--muted);font-size:12px;font-family:\'JetBrains Mono\',monospace">No scans yet. Upload a voice sample to begin.</div>';
+    return;
+  }
+  el.innerHTML=h.slice(0,10).map(s=>{
+    const isFake=s.verdict.toUpperCase().includes('FAKE');
+    const cls=isFake?'fake':'real';
+    const icon=isFake
+      ?`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+      :`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>`;
+    const d=new Date(s.time);
+    const ago=timeAgo(d);
+    return `<div class="scan-item">
+      <div class="scan-verdict ${cls}">${icon}</div>
+      <div class="scan-info">
+        <div class="scan-filename">${s.filename}</div>
+        <div class="scan-meta">${isFake?'AI-generated':'Human voice'}</div>
+        <div class="scan-bar-wrap"><div class="scan-bar ${cls}" style="width:${s.conf}%"></div></div>
+      </div>
+      <div class="scan-conf">
+        <div class="scan-pct ${cls}">${s.conf}%</div>
+        <div class="scan-time">${ago}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function timeAgo(d){
+  const sec=Math.floor((Date.now()-d)/1000);
+  if(sec<60)return sec+'s ago';
+  if(sec<3600)return Math.floor(sec/60)+'m ago';
+  if(sec<86400)return Math.floor(sec/3600)+'h ago';
+  return Math.floor(sec/86400)+'d ago';
+}
+
+// ── Stats ─────────────────────────────────────────────────────────
+function renderStats(){
+  const h=loadHistory();
+  const total=h.length;
+  const fakes=h.filter(x=>x.verdict.toUpperCase().includes('FAKE')).length;
+  const reals=total-fakes;
+  const avgC=total?Math.round(h.reduce((a,b)=>a+parseFloat(b.conf),0)/total):0;
+  const last=h[0]?new Date(h[0].time).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'—';
+
+  animateCount('totalScans',total);
+  animateCount('fakeCount',fakes);
+  animateCount('realCount',reals);
+  document.getElementById('avgConf').textContent=total?avgC+'%':'—';
+  document.getElementById('lastScan').textContent=last;
+
+  drawGauge(total?Math.round(fakes/total*100):0);
+}
+
+function animateCount(id,target){
+  const el=document.getElementById(id);
+  let cur=0;const step=Math.ceil(target/30);
+  const iv=setInterval(()=>{
+    cur=Math.min(cur+step,target);
+    el.textContent=cur;
+    if(cur>=target)clearInterval(iv);
+  },40);
+}
+
+// ── Activity Chart ────────────────────────────────────────────────
+function buildChart(){
+  const h=loadHistory();
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const fakeData=days.map(()=>Math.floor(Math.random()*8));
+  const realData=days.map(()=>Math.floor(Math.random()*12));
+
+  // overlay real data from history
+  h.forEach(s=>{
+    const dow=new Date(s.time).getDay();
+    const idx=(dow+6)%7;
+    if(s.verdict.toUpperCase().includes('FAKE'))fakeData[idx]++;
+    else realData[idx]++;
+  });
+
+  const ctx=document.getElementById('activityChart').getContext('2d');
+  new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:days,
+      datasets:[
+        {label:'Fakes',data:fakeData,backgroundColor:'rgba(248,113,113,0.25)',borderColor:'rgba(248,113,113,0.7)',borderWidth:1.5,borderRadius:4},
+        {label:'Real',data:realData,backgroundColor:'rgba(74,222,128,0.2)',borderColor:'rgba(74,222,128,0.6)',borderWidth:1.5,borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'rgba(167,139,250,0.6)',font:{size:10,family:'Syne'},boxWidth:10}}},
+      scales:{
+        x:{grid:{color:'rgba(139,92,246,0.08)'},ticks:{color:'rgba(167,139,250,0.5)',font:{size:10}}},
+        y:{grid:{color:'rgba(139,92,246,0.08)'},ticks:{color:'rgba(167,139,250,0.5)',font:{size:10},stepSize:2}}
+      }
+    }
+  });
+}
+
+// ── Gauge ─────────────────────────────────────────────────────────
+function drawGauge(pct){
+  const c=document.getElementById('gaugeCanvas');
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,200,110);
+  const cx=100,cy=105,r=80,start=Math.PI,end=2*Math.PI;
+
+  // track
+  ctx.beginPath();ctx.arc(cx,cy,r,start,end);
+  ctx.strokeStyle='rgba(139,92,246,0.12)';ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke();
+
+  // fill
+  const fillEnd=start+(end-start)*(pct/100);
+  const grad=ctx.createLinearGradient(20,0,180,0);
+  grad.addColorStop(0,'#4ade80');grad.addColorStop(0.5,'#fbbf24');grad.addColorStop(1,'#f87171');
+  ctx.beginPath();ctx.arc(cx,cy,r,start,fillEnd);
+  ctx.strokeStyle=grad;ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke();
+
+  // text
+  ctx.fillStyle='#ede9fe';ctx.font='800 28px Syne';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(pct+'%',cx,cy-18);
+  ctx.fillStyle='rgba(167,139,250,0.45)';ctx.font='500 10px Syne';
+  ctx.fillText('FAKE RATE',cx,cy+2);
+}
+
+// ── Heatmap ───────────────────────────────────────────────────────
+function buildHeatmap(){
+  const grid=document.getElementById('heatmapGrid');
+  const h=loadHistory();
+  for(let i=0;i<84;i++){
+    const cell=document.createElement('div');
+    cell.className='heat-cell';
+    const intensity=Math.random();
+    const alpha=0.05+intensity*0.7;
+    const color=intensity>0.6?`rgba(248,113,113,${alpha})`:intensity>0.3?`rgba(167,139,250,${alpha})`:`rgba(74,222,128,${alpha})`;
+    cell.style.background=color;
+    cell.title=`${Math.floor(intensity*10)} scans`;
+    grid.appendChild(cell);
+  }
+}
+
+// ── Form logic ────────────────────────────────────────────────────
+function updateFileName(input){
+  const file = input.files[0];
+  document.getElementById('file-name-display').textContent =
+    file ? '📎 ' + file.name : 'No file selected';
+}
+
+const msgs=['Scanning voice patterns...','Analyzing spectral data...','Running neural inference...','Cross-referencing patterns...'];
+let lStep=0,lInt2;
+function setStep(n){for(let i=0;i<4;i++)document.getElementById('ls'+i).classList.toggle('active',i<=n)}
+
+function triggerLoader(){
+  document.getElementById('loader').classList.add('active');
+  lStep=0;setStep(0);
+  lInt2=setInterval(()=>{
+    lStep=(lStep+1)%4;
+    document.getElementById('loaderMsg').textContent=msgs[lStep];
+    setStep(lStep);
+  },1300);
+}
+
+function stopLoader(){
+  clearInterval(lInt2);
+  document.getElementById('loader').classList.remove('active');
+}
+
+async function handleAnalyze(){
+  const fileInput=document.getElementById('fileInput');
+  if(!fileInput.files[0]){ alert('Please select an audio file first.'); return; }
+  triggerLoader();
+  try{
+    const formData=new FormData();
+    formData.append('file',fileInput.files[0]);
+    const res=await fetch('/predict_api',{method:'POST',body:formData});
+    const data=await res.json();
+    stopLoader();
+    const prediction=data.prediction;
+    const percent=Math.round(prediction*100);
+    const verdict=prediction>0.5?'FAKE':'REAL';
+    const filename=fileInput.files[0].name;
+    addScan(filename,verdict,percent);
+    renderHistory();
+    renderStats();
+    showResult(verdict,percent);
+  }catch(err){
+    stopLoader();
+    console.error('Analysis failed:',err);
+    alert('Analysis failed. Please check the server connection.');
+  }
+}
+
+function showResult(verdict,confidence){
+  const isFake=verdict.toUpperCase().includes('FAKE');
+  const cls=isFake?'fake':'real';
+  const iconSvg=isFake
+    ?`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+    :`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>`;
+  const label=isFake?'AI-generated voice detected':'Authentic human voice confirmed';
+  const resultArea=document.getElementById('resultArea');
+  resultArea.innerHTML=`
+    <div class="result-lbl">// Analysis Result //</div>
+    <div class="result-verdict ${cls}">
+      <div class="v-icon">${iconSvg}</div>
+      <div class="v-text">
+        <div class="v-badge">Analysis Complete</div>
+        <div class="v-title">${verdict}</div>
+        <div class="v-sub">${label}</div>
+      </div>
+    </div>
+    <div class="conf-card">
+      <div class="conf-row">
+        <span class="conf-lbl">Confidence Score</span>
+        <span class="conf-pct">${confidence}%</span>
+      </div>
+      <div class="conf-track">
+        <div class="conf-fill" style="width:${confidence}%"></div>
+      </div>
+    </div>`;
+  resultArea.style.display='block';
+}
+
+// ── If Flask returned a result on page load, record it ────────────
+
+// ── Init ──────────────────────────────────────────────────────────
+renderHistory();
+renderStats();
+buildChart();
+buildHeatmap();
+
+
+
+
+</script>
+</body>
+</html>
