@@ -1,0 +1,9 @@
+``` id="4fr5n8"
+flask
+numpy
+librosa
+tensorflow
+pydub
+gunicorn
+joblib
+scikit-learn
