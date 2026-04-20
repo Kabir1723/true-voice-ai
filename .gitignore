@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+model/model.h5
+model/scaler.pkl
+temp_input
+converted.wav
